@@ -1,4 +1,4 @@
-name: Deploy Infrastructure
+name: Local Deploy
 
 on:
   push:
@@ -6,29 +6,31 @@ on:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
 
     steps:
       - name: Checkout infra repository
         uses: actions/checkout@v4
 
-      - name: Checkout secrets repository
-        uses: actions/checkout@v4
-        with:
-          repository: Ryoq4l/marketplace-secrets
-          token: ${{ secrets.SECRETS_REPO_TOKEN }}
-          path: secrets-repo
-
-      - name: Create .env file from secrets
+      - name: Deploy with temporary .env
+        shell: pwsh
+        env:
+          DB_ROOT_PASSWORD: ${{ secrets.DB_ROOT_PASSWORD }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          STEAM_CLIENT_SECRET: ${{ secrets.STEAM_CLIENT_SECRET }}
+          STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
         run: |
-          cp secrets-repo/secrets.env .env
-
-      - name: Verify .env is created (без вывода паролей!)
-        run: |
-          if [ -f .env ]; then
-            echo ".env file successfully created from secrets!"
-            cut -d '=' -f 1 .env
-          else
-            echo ".env file NOT found!"
-            exit 1
-          fi
+          Set-Location "C:\Users\ryoq\Desktop\folders\marketplace\marketplace-infra"
+          
+          @"
+          DB_ROOT_PASSWORD=$env:DB_ROOT_PASSWORD
+          DB_PASSWORD=$env:DB_PASSWORD
+          JWT_SECRET=$env:JWT_SECRET
+          STEAM_CLIENT_SECRET=$env:STEAM_CLIENT_SECRET
+          STEAM_API_KEY=$env:STEAM_API_KEY
+          "@ | Out-File -FilePath .env -Encoding utf8
+          
+          docker compose up -d --build
+          
+          Remove-Item .env -Force

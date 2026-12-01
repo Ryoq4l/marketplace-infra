@@ -1,5 +1,4 @@
 name: Local Deploy
-
 on:
   push:
     branches: [ main, master ]
@@ -7,10 +6,8 @@ on:
 jobs:
   deploy:
     runs-on: self-hosted
-
     steps:
-      - name: Checkout infra repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Deploy with temporary .env
         shell: powershell
@@ -21,6 +18,7 @@ jobs:
           STEAM_CLIENT_SECRET: ${{ secrets.STEAM_CLIENT_SECRET }}
           STEAM_API_KEY: ${{ secrets.STEAM_API_KEY }}
         run: |
+          Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
           Set-Location "C:\Users\ryoq\Desktop\folders\marketplace\marketplace-infra"
           
           @"
